@@ -1,0 +1,22 @@
+[package]
+name = "firefox"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "MCP server for driving a real Firefox over WebDriver BiDi"
+license = "MIT"
+repository = "https://github.com/Servus-Altissimi/firefox-mcp"
+
+[dependencies]
+futures-util = "0.3.34"
+rmcp = { version = "3.5.1", features = ["server", "macros", "transport-io"] }
+schemars = "1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.53.2", features = ["macros", "rt-multi-thread", "io-std", "time", "sync", "net", "process", "fs", "io-util", "signal"] }
+tokio-tungstenite = "0.30.0"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt"] }
+
+[dev-dependencies]
+rmcp = { version = "3.5.1", features = ["client"] }
+tokio = { version = "1.53.2", features = ["test-util"] }
