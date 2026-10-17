@@ -2,6 +2,8 @@
 
 mod bidi;
 pub mod broker;
+mod browse;
+mod driver;
 mod error;
 mod keys;
 pub mod launch;
