@@ -6,6 +6,7 @@ pub mod broker;
 mod browse;
 mod driver;
 mod error;
+mod inspect;
 mod keys;
 pub mod launch;
 mod value;
