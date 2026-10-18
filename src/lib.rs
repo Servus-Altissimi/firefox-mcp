@@ -9,7 +9,9 @@ mod error;
 mod inspect;
 mod keys;
 pub mod launch;
+mod server;
 mod value;
 
 pub use bidi::{Bidi, Broker, Event, Info};
 pub use error::Error;
+pub use server::Server;
