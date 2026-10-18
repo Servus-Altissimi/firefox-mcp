@@ -1,5 +1,6 @@
 //! Firefox as an MCP server, over WebDriver BiDi.
 
+mod act;
 mod bidi;
 pub mod broker;
 mod browse;
