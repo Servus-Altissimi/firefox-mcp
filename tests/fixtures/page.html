@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><title>Fixture</title></head>
+<body>
+<h1>Fixture page</h1>
+<p>Intro text with a <a href="#bottom">jump link</a>.</p>
+<button id="go" onclick="document.title = 'clicked ' + event.isTrusted">Go</button>
+<label>Name <input id="name"></label>
+<label>Secret <input id="secret" type="password"></label>
+<select id="color" aria-label="Color"><option value="r">Red</option><option value="g">Green</option></select>
+<label><input id="agree" type="checkbox"> Agree</label>
+<input id="file" type="file" aria-label="Attachment">
+<div id="modal" style="position:fixed;inset:0;background:rgba(0,0,0,.3);display:none">Overlay</div>
+<button id="cover" onclick="document.getElementById('modal').style.display='block'">Show overlay</button>
+<button id="later" onclick="setTimeout(() => { const p = document.createElement('p'); p.id = 'late'; p.textContent = 'Arrived'; document.body.append(p); }, 300)">Later</button>
+<button id="ask" onclick="document.title = 'answer ' + prompt('Your name?')">Ask</button>
+<section id="extra">
+<img alt="Logo" width="20" height="20" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+<img id="deco" width="20" height="20" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+<p role="note">dup</p>
+<p role="note">dup</p>
+<p role="note">dup</p>
+<p role="note">dup</p>
+<p role="note">dup</p>
+</section>
+<div style="height:3000px"></div>
+<a id="bottom" href="#top">Bottom link</a>
+<shadow-host></shadow-host>
+<script>
+customElements.define("shadow-inner", class extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" }).innerHTML =
+      '<input id="deep" aria-label="Deep field"><button class="deep-go">Deep</button>';
+  }
+});
+customElements.define("shadow-host", class extends HTMLElement {
+  connectedCallback() { this.attachShadow({ mode: "open" }).innerHTML = "<shadow-inner></shadow-inner>"; }
+});
+</script>
+<script>console.log("fixture loaded", 42); console.error("fixture error");</script>
+</body></html>
