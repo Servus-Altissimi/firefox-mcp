@@ -138,7 +138,7 @@ impl<B: Bidi> Driver<B> {
         }
         let mut chosen = None;
         for context in &contexts {
-            if let Ok(metrics) = self.run(context, "metrics", vec![]).await
+            if let Ok(metrics) = self.run_json(context, "metrics", vec![]).await
                 && metrics["visible"] == true
             {
                 chosen = Some(context.clone());

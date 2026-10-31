@@ -276,6 +276,24 @@ async fn tabs_list() {
 }
 
 #[tokio::test]
+async fn starts_on_visible_tab() {
+    let hidden = rv(json!({"title": "A", "visible": false}));
+    let shown = rv(json!({"title": "B", "visible": true}));
+    let fake = Fake::new()
+        .on(
+            "browsingContext.getTree",
+            "",
+            tree(&[("ctx-1", "https://a.test/", "w"), ("ctx-2", "https://b.test/", "w")]),
+        )
+        .on("script.callFunction", "ctx-1", Reply::Ok(json!({"type": "success", "result": hidden})))
+        .on("script.callFunction", "ctx-2", Reply::Ok(json!({"type": "success", "result": shown})))
+        .on("script.evaluate", "", Reply::Ok(json!({"type": "success", "result": rv(json!(1))})));
+    let client = connect(&fake).await;
+    data(&call(&client, "eval", json!({"expression": "1"})).await);
+    assert_eq!(fake.sent("script.evaluate")[0]["target"]["context"], "ctx-2");
+}
+
+#[tokio::test]
 async fn tabs_close_echoes_url() {
     let fake = Fake::new()
         .on(
