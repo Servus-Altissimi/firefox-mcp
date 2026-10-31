@@ -476,19 +476,21 @@ impl<B: Bidi> Driver<B> {
             return Ok(Moused { dialog, tab: self.tab_handle(&context), x, y, to: None });
         }
         // Aim the destination only now: scrolling it into view moves the source, which is already held.
-        let (to_context, tx, ty, _) =
-            match self.target(args.to_ref.as_deref(), to_xy, Some(&self.tab_handle(&context)), true).await {
-                Ok(target) => target,
-                Err(e) => {
-                    let release = vec![json!({"type": "pointerUp", "button": code})];
-                    // Leave the button up even though the drag failed.
-                    let _ = self.perform(&context, with_modifiers(release, &[])).await;
-                    return Err(format!("drag target: {e}"));
-                }
-            };
-        if to_context != context {
-            return Err("drag source and target must be in the same tab or frame".into());
-        }
+        let target = self.target(args.to_ref.as_deref(), to_xy, Some(&self.tab_handle(&context)), true).await;
+        let destination = match target {
+            Ok((to_context, tx, ty, _)) if to_context == context => Ok((tx, ty)),
+            Ok(_) => Err("drag source and target must be in the same tab or frame".to_string()),
+            Err(e) => Err(format!("drag target: {e}")),
+        };
+        let (tx, ty) = match destination {
+            Ok(point) => point,
+            Err(e) => {
+                let release = vec![json!({"type": "pointerUp", "button": code})];
+                // Leave the button up even though the drag failed.
+                let _ = self.perform(&context, with_modifiers(release, &[])).await;
+                return Err(e);
+            }
+        };
         let mut path: Vec<Value> = (1..=DRAG_STEPS)
             .map(|i| {
                 let step = |a: i64, b: i64| a + (b - a) * i as i64 / DRAG_STEPS as i64;

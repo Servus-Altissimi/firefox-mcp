@@ -505,6 +505,21 @@ async fn mouse_wheel_at_centre() {
     assert_eq!(scroll["deltaY"], 300);
 }
 
+#[tokio::test]
+async fn failed_drag_releases_button() {
+    let tabs = tree(&[("ctx-1", "https://a.test/", "w"), ("ctx-2", "https://b.test/", "w")]);
+    let fake = with_refs(Fake::new().on("browsingContext.getTree", "", tabs).script("metrics", metrics("Page")))
+        .script("aim", rv(json!({"x": 5, "y": 5})))
+        .on("input.performActions", "", Reply::Ok(json!({})));
+    let client = connect(&fake).await;
+    data(&call(&client, "tabs", json!({})).await);
+    seed_refs(&client).await;
+    let args = json!({"action": "drag", "x": 1, "y": 1, "tab": "t2", "to_ref": "e1"});
+    assert!(failed(&call(&client, "mouse", args).await).contains("same tab"));
+    let sent = fake.sent("input.performActions");
+    assert_eq!(sent.last().unwrap()["actions"][0]["actions"][0]["type"], "pointerUp");
+}
+
 #[tokio::test(start_paused = true)]
 async fn scroll_settles_when_height_stops_growing() {
     let fake = page().script("scrollDown", rv(json!(3000)));
