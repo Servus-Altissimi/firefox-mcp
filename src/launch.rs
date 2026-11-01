@@ -280,9 +280,11 @@ fn seed(source: &Path, clone: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-/// True while a Firefox holds this profile: its lock files are present.
+/// True while a Firefox holds this profile. Its `lock` link names the process, as in `127.0.1.1:+4321`,
+/// and stays behind after a crash; `.parentlock` always stays behind, so it says nothing.
 fn in_use(profile: &Path) -> bool {
-    ["lock", ".parentlock"].iter().any(|f| profile.join(f).symlink_metadata().is_ok())
+    let Ok(holder) = std::fs::read_link(profile.join("lock")) else { return false };
+    holder.to_string_lossy().rsplit_once('+').is_none_or(|(_, pid)| Path::new("/proc").join(pid).exists())
 }
 
 fn copy_tree(source: &Path, dest: &Path) -> std::io::Result<()> {
@@ -426,6 +428,22 @@ mod tests {
         let prefs = std::fs::read_to_string(dir.join("user.js")).unwrap();
         assert!(prefs.contains("permissions.default.desktop-notification\", 2"), "{prefs}");
         assert!(prefs.contains("permissions.default.geo\", 2"), "{prefs}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn closed_profile_is_not_in_use() {
+        let dir = env::temp_dir().join(format!("firefox-mcp-lock-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(".parentlock"), b"").unwrap();
+        assert!(!in_use(&dir));
+
+        let lock = dir.join("lock");
+        std::os::unix::fs::symlink(format!("127.0.0.1:+{}", std::process::id()), &lock).unwrap();
+        assert!(in_use(&dir));
+        std::fs::remove_file(&lock).unwrap();
+        std::os::unix::fs::symlink("127.0.0.1:+4294967295", &lock).unwrap();
+        assert!(!in_use(&dir), "left behind by a crash");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
