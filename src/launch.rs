@@ -263,7 +263,7 @@ pub async fn open(config: &Config) -> Result<(Endpoint, Socket), Error> {
 /// login files when the source Firefox is closed (a live source could be copied mid-write).
 fn seed(source: &Path, clone: &Path) -> Result<(), Error> {
     if !clone.exists() {
-        return copy_tree(source, clone).map_err(|e| Error::Connect(format!("seed profile {}: {e}", clone.display())));
+        return first_copy(source, clone).map_err(|e| Error::Connect(format!("seed profile {}: {e}", clone.display())));
     }
     if in_use(source) {
         return Ok(());
@@ -278,6 +278,18 @@ fn seed(source: &Path, clone: &Path) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+/// Copies under another name first, so a copy that failed halfway is never taken for a finished one.
+fn first_copy(source: &Path, clone: &Path) -> std::io::Result<()> {
+    let mut partial = clone.as_os_str().to_owned();
+    partial.push(".partial");
+    let partial = PathBuf::from(partial);
+    if partial.exists() {
+        std::fs::remove_dir_all(&partial)?;
+    }
+    copy_tree(source, &partial)?;
+    std::fs::rename(&partial, clone)
 }
 
 /// True while a Firefox holds this profile. Its `lock` link names the process, as in `127.0.1.1:+4321`,
@@ -445,6 +457,22 @@ mod tests {
         std::os::unix::fs::symlink("127.0.0.1:+4294967295", &lock).unwrap();
         assert!(!in_use(&dir), "left behind by a crash");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn failed_seed_leaves_no_clone() {
+        let base = env::temp_dir().join(format!("firefox-mcp-partial-{}", std::process::id()));
+        let (source, clone) = (base.join("src"), base.join("dst"));
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::write(source.join("cookies.sqlite"), b"cookies").unwrap();
+        std::os::unix::fs::symlink(base.join("nowhere"), source.join("broken")).unwrap();
+        assert!(seed(&source, &clone).is_err());
+        assert!(!clone.exists());
+
+        std::fs::remove_file(source.join("broken")).unwrap();
+        seed(&source, &clone).unwrap();
+        assert_eq!(std::fs::read(clone.join("cookies.sqlite")).unwrap(), b"cookies");
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
